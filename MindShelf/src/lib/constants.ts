@@ -58,6 +58,7 @@ export const NAV_LINKS: readonly NavLink[] = [
 
 export const CATEGORIES: readonly Category[] = [
   "Christian Books",
+  "Bibles",
   "Leadership",
   "Finance",
   "Marriage",

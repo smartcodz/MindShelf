@@ -1,5 +1,6 @@
 export type Category =
   | "Christian Books"
+  | "Bibles"
   | "Leadership"
   | "Finance"
   | "Marriage"

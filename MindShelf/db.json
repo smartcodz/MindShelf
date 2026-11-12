@@ -10,6 +10,47 @@
       "rating": 4.7,
       "stock": 24
     },
+
+    {
+      "id": 21,
+      "name": "King James Bible, Large Print Edition",
+      "price": 12500,
+      "category": "Bibles",
+      "image": "https://picsum.photos/seed/mindshelf-bible-1/400/600",
+      "description": "A classic King James text set in large, easy-to-read type. A good everyday Bible for home, church and gifts.",
+      "rating": 5,
+      "stock": 15
+    },
+    {
+      "id": 22,
+      "name": "NKJV Study Bible for Everyday Readers",
+      "price": 18500,
+      "category": "Bibles",
+      "image": "https://picsum.photos/seed/mindshelf-bible-2/400/600",
+      "description": "A study edition with notes, maps and cross-references written in plain language. Helps new and mature readers understand what they read.",
+      "rating": 5,
+      "stock": 8
+    },
+    {
+      "id": 23,
+      "name": "Compact Pocket Bible, New Living Translation",
+      "price": 7500,
+      "category": "Bibles",
+      "image": "https://picsum.photos/seed/mindshelf-bible-3/400/600",
+      "description": "A slim pocket-size Bible in clear modern English. Fits in a bag or jacket, so it can go to work and travel with you.",
+      "rating": 4,
+      "stock": 3
+    },
+    {
+      "id": 24,
+      "name": "Teen Devotional Study Bible",
+      "price": 14000,
+      "category": "Bibles",
+      "image": "https://picsum.photos/seed/mindshelf-bible-4/400/600",
+      "description": "A Bible made for teenagers, with short daily devotionals and real-life questions beside the text. Built to make the Word feel close to everyday life.",
+      "rating": 4,
+      "stock": 10
+    },
     {
       "id": 2,
       "name": "The Prayer Journal Companion",
