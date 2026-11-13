@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { Link } from "react-router";
 import { ProductFilters } from "../components/products/ProductFilters";
 import { ProductGrid } from "../components/products/ProductGrid";
 import { ProductSkeleton } from "../components/products/ProductSkeleton";
@@ -141,24 +143,37 @@ export function ProductsPage() {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="font-display text-3xl font-semibold text-gray-900">
-        Books
-      </h1>
+      {/* Heading on the left, "Add a book" on the right (stacked on phones) */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-semibold text-gray-900">
+            Books
+          </h1>
 
-      {/* min-h-5 keeps the space reserved, so the grid does not jump */}
-      <p
-        role="status"
-        className="mt-2 flex min-h-5 items-center gap-2 text-sm text-gray-600"
-      >
-        {isLoading ? (
-          <>
-            <Spinner className="h-4 w-4" />
-            Loading books...
-          </>
-        ) : (
-          statusText
-        )}
-      </p>
+          {/* min-h-5 keeps the space reserved, so the grid does not jump */}
+          <p
+            role="status"
+            className="mt-2 flex min-h-5 items-center gap-2 text-sm text-gray-600"
+          >
+            {isLoading ? (
+              <>
+                <Spinner className="h-4 w-4" />
+                Loading books...
+              </>
+            ) : (
+              statusText
+            )}
+          </p>
+        </div>
+
+        <Link
+          to="/products/new"
+          className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-lg bg-brand-600 px-5 font-semibold text-white transition-colors duration-200 hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:self-auto"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add a book
+        </Link>
+      </div>
 
       {showFilters && (
         <div className="mt-6">

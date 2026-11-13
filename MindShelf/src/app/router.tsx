@@ -1,15 +1,18 @@
 import { createBrowserRouter } from "react-router";
 import type { RouteObject } from "react-router";
+import { AuthLayout } from "../layouts/AuthLayout";
 import { MainLayout } from "../layouts/MainLayout";
 import { CreateProductPage } from "../pages/CreateProductPage";
 import { HomePage } from "../pages/HomePage";
+import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { ProductDetailsPage } from "../pages/ProductDetailsPage";
 import { ProductsPage } from "../pages/ProductsPage";
+import { RegisterPage } from "../pages/RegisterPage";
 
 // The "directory board": each address and the page that shows there.
-// As we build real pages, we replace each PlaceholderPage with the real one.
+// Two groups: store pages (Navbar + Footer) and sign-in pages (AuthLayout).
 const routes: RouteObject[] = [
   {
     element: <MainLayout />,
@@ -21,9 +24,15 @@ const routes: RouteObject[] = [
       { path: "cart", element: <PlaceholderPage title="Your cart" /> },
       { path: "checkout", element: <PlaceholderPage title="Checkout" /> },
       { path: "events", element: <PlaceholderPage title="Events" /> },
-      { path: "login", element: <PlaceholderPage title="Log in" /> },
-      { path: "register", element: <PlaceholderPage title="Create account" /> },
       { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+  {
+    // No Navbar or Footer here: just the split-screen sign-in frame.
+    element: <AuthLayout />,
+    children: [
+      { path: "login", element: <LoginPage /> },
+      { path: "register", element: <RegisterPage /> },
     ],
   },
 ];
