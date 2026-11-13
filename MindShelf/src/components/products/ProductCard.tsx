@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { BookOpen, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Badge } from "../ui/Badge";
+import { BookCover } from "./BookCover";
 import { formatPrice } from "../../lib/utils";
 import type { Product } from "../../types/product";
 
@@ -19,19 +20,14 @@ export function ProductCard({ product }: ProductCardProps) {
   const isOutOfStock = product.stock === 0;
   const isLowStock = product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
 
+  // An empty `image` means "no real cover yet", so we draw one instead.
+  const showPhoto = product.image.trim() !== "" && !imageFailed;
+
   return (
     <article className="group relative flex h-full flex-col">
       {/* Cover */}
       <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-brand-50 shadow-sm ring-1 ring-gray-900/5 transition-shadow duration-200 group-hover:shadow-lg motion-reduce:transition-none">
-        {imageFailed ? (
-          <div
-            role="img"
-            aria-label={`Cover of ${product.name} is not available`}
-            className="flex h-full w-full items-center justify-center"
-          >
-            <BookOpen className="h-10 w-10 text-brand-300" aria-hidden="true" />
-          </div>
-        ) : (
+        {showPhoto ? (
           <img
             src={product.image}
             alt={`Cover of ${product.name}`}
@@ -43,6 +39,14 @@ export function ProductCard({ product }: ProductCardProps) {
               isOutOfStock ? "opacity-60" : ""
             }`}
           />
+        ) : (
+          <div
+            className={`h-full w-full transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+              isOutOfStock ? "opacity-60" : ""
+            }`}
+          >
+            <BookCover title={product.name} category={product.category} />
+          </div>
         )}
 
         {(isOutOfStock || isLowStock) && (

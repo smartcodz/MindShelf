@@ -13,7 +13,7 @@ import type { Category, Product } from "../types/product";
 // and a service file, so the page never knows where the API lives.
 const PRODUCTS_URL = "http://localhost:3001/products";
 
-export default function ProductsPage() {
+export function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export default function ProductsPage() {
     setCategory("All");
   }
 
-  // Client-side filtering: we already have all 20 books in memory.
+  // Client-side filtering: we already have all the books in memory.
   const query = debouncedSearch.trim().toLowerCase();
   const filteredProducts = products.filter((product) => {
     const matchesCategory = category === "All" || product.category === category;
@@ -140,7 +140,7 @@ export default function ProductsPage() {
   const showFilters = !error && (isLoading || products.length > 0);
 
   return (
-    <section className="page-container py-10">
+    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="font-display text-3xl font-semibold text-gray-900">
         Books
       </h1>

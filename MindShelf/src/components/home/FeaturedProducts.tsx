@@ -1,59 +1,104 @@
-import { Star } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { ProductCard } from "../products/ProductCard";
+import { ProductSkeleton } from "../products/ProductSkeleton";
+import { EmptyState } from "../ui/EmptyState";
+import { ErrorMessage } from "../ui/ErrorMessage";
 import type { Product } from "../../types/product";
 
-// TEMPORARY sample data. In Part 3, Step 5 we replace this with real data.
-const SAMPLE_PRODUCTS: readonly Product[] = [
-  {
-    id: 1,
-    name: "The Quiet Ledger",
-    price: 8500,
-    category: "Finance",
-    image: "https://picsum.photos/seed/mindshelf-book-1/400/600",
-    description: "A calm, practical guide to tracking every naira you earn.",
-    rating: 4.7,
-    stock: 14,
-  },
-  {
-    id: 2,
-    name: "Morning by Morning",
-    price: 6500,
-    category: "Christian Books",
-    image: "https://picsum.photos/seed/mindshelf-book-2/400/600",
-    description: "Short daily readings to start your day with faith and focus.",
-    rating: 4.9,
-    stock: 22,
-  },
-  {
-    id: 3,
-    name: "Lead From the Second Row",
-    price: 11000,
-    category: "Leadership",
-    image: "https://picsum.photos/seed/mindshelf-book-3/400/600",
-    description: "How to lead well before anyone gives you the title.",
-    rating: 4.4,
-    stock: 2,
-  },
-  {
-    id: 4,
-    name: "Two Hearts, One Budget",
-    price: 9000,
-    category: "Marriage",
-    image: "https://picsum.photos/seed/mindshelf-book-4/400/600",
-    description: "Talk about money with your spouse without the quarrels.",
-    rating: 4.6,
-    stock: 11,
-  },
-];
-
-// TEMPORARY helper. The shared formatPrice arrives in Part 3, Step 2.
-const nairaFormatter = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  maximumFractionDigits: 0,
-});
+// TEMPORARY: we fetch inside the component for now (the same pattern as
+// ProductsPage). The address and the fetch code are copied from there. In
+// Part 7 they move to a service file, and in Part 8 TanStack Query shares
+// the data between pages.
+const PRODUCTS_URL = "http://localhost:3001/products";
+const FEATURED_COUNT = 4;
+// Two columns on phones, four from large screens. Used by the list AND the
+// skeleton, so the page does not jump when the books arrive.
+const FEATURED_GRID_CLASSES = "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4";
 
 export function FeaturedProducts() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  // Changing this number makes the effect run again (our "Try again").
+  const [reloadCount, setReloadCount] = useState<number>(0);
+
+  useEffect(() => {
+    // Set to true if the page is left before the books arrive.
+    let isCancelled = false;
+
+    async function loadProducts(): Promise<void> {
+      try {
+        const res = await fetch(PRODUCTS_URL);
+        if (!res.ok) {
+          throw new Error(`Request failed with status ${res.status}`);
+        }
+        const data: Product[] = await res.json();
+        // We only need the first few books for the home page.
+        if (!isCancelled) setProducts(data.slice(0, FEATURED_COUNT));
+      } catch (err: unknown) {
+        console.error(err); // for you, the developer
+        if (!isCancelled) {
+          setError(
+            "We could not load the books. Check your internet connection and try again.",
+          );
+        }
+      } finally {
+        if (!isCancelled) setIsLoading(false);
+      }
+    }
+
+    loadProducts();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [reloadCount]);
+
+  function handleRetry(): void {
+    setError(null);
+    setIsLoading(true);
+    setReloadCount((count) => count + 1);
+  }
+
+  // Decide which ONE state to show.
+  function renderContent() {
+    if (isLoading) {
+      return (
+        <ProductSkeleton
+          count={FEATURED_COUNT}
+          gridClassName={FEATURED_GRID_CLASSES}
+        />
+      );
+    }
+    if (error) {
+      return (
+        <ErrorMessage
+          title="Popular books did not load"
+          message={error}
+          onRetry={handleRetry}
+        />
+      );
+    }
+    if (products.length === 0) {
+      return (
+        <EmptyState
+          title="No books on the shelf yet"
+          description="Books will appear here as soon as they are added to the store."
+        />
+      );
+    }
+    return (
+      <ul role="list" className={FEATURED_GRID_CLASSES}>
+        {products.map((product) => (
+          <li key={product.id}>
+            <ProductCard product={product} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <section aria-labelledby="featured-heading" className="bg-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
@@ -75,52 +120,14 @@ export function FeaturedProducts() {
           </Link>
         </div>
 
-        <ul className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-          {SAMPLE_PRODUCTS.map((product) => (
-            <li key={product.id}>
-              <Link
-                to={`/products/${product.id}`}
-                className="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-3 transition-shadow duration-200 hover:shadow-md sm:p-4"
-              >
-                <img
-                  src={product.image}
-                  alt={`Cover of ${product.name}`}
-                  width={400}
-                  height={600}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-[2/3] w-full rounded-lg bg-brand-50 object-cover"
-                />
-                <p className="mt-3 text-xs font-medium text-brand-700">
-                  {product.category}
-                </p>
-                <h3 className="mt-1 line-clamp-2 font-sans text-base font-semibold text-gray-900">
-                  {product.name}
-                </h3>
-                <p className="mt-1 flex items-center gap-1 text-sm text-gray-600">
-                  <Star
-                    className="h-4 w-4 fill-current text-amber-500"
-                    aria-hidden="true"
-                  />
-                  <span aria-hidden="true">{product.rating.toFixed(1)}</span>
-                  <span className="sr-only">
-                    Rated {product.rating.toFixed(1)} out of 5
-                  </span>
-                </p>
-                <div className="mt-auto pt-3">
-                  <p className="font-semibold text-gray-900">
-                    {nairaFormatter.format(product.price)}
-                  </p>
-                  {product.stock <= 3 && (
-                    <p className="text-sm text-amber-700">
-                      Only {product.stock} left
-                    </p>
-                  )}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {/* Always in the page, so screen readers announce the change */}
+        <p role="status" className="sr-only">
+          {isLoading ? "Loading popular books..." : ""}
+        </p>
+
+        <div className="mt-8" aria-busy={isLoading}>
+          {renderContent()}
+        </div>
       </div>
     </section>
   );

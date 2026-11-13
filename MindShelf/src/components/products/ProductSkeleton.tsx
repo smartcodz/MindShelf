@@ -1,16 +1,20 @@
 interface ProductSkeletonProps {
   count?: number;
+  // Lets a page choose its own column layout. Defaults to the Products page grid.
+  gridClassName?: string;
 }
 
+const DEFAULT_GRID_CLASSES =
+  "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6";
+
 // Grey placeholder cards shaped like real ProductCards, so the page does not
-// jump when the books arrive. Keep the grid classes the same as ProductGrid.
-export function ProductSkeleton({ count = 8 }: ProductSkeletonProps) {
+// jump when the books arrive. Keep the default grid classes the same as ProductGrid.
+export function ProductSkeleton({
+  count = 8,
+  gridClassName = DEFAULT_GRID_CLASSES,
+}: ProductSkeletonProps) {
   return (
-    <ul
-      role="list"
-      aria-hidden="true"
-      className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-6"
-    >
+    <ul role="list" aria-hidden="true" className={gridClassName}>
       {Array.from({ length: count }, (_, index) => (
         // Index as key is fine here: the placeholders never reorder.
         <li key={index}>
