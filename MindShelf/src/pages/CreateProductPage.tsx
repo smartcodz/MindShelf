@@ -1,41 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { ProductForm } from "../components/products/ProductForm";
 import { Toast } from "../components/ui/Toast";
-import type { CreateProductInput, Product } from "../types/product";
-
-// TEMPORARY: fetch lives in the page for now.
-// Part 7 moves it into services/productService.ts.
-const PRODUCTS_URL = "http://localhost:3001/products";
+import { useCreateProduct } from "../hooks/useCreateProduct";
+import type { CreateProductInput } from "../types/product";
 
 // How long the toast stays visible before we go to the books list.
 const REDIRECT_DELAY_MS = 1500;
 
-type SaveStatus = "idle" | "saving" | "saved";
-
-// A book without an id goes in. The server gives it an id and sends it back.
-async function postProduct(input: CreateProductInput): Promise<Product> {
-  const res = await fetch(PRODUCTS_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-
-  // fetch does NOT throw on 404 or 500, so we check this ourselves.
-  if (!res.ok) {
-    throw new Error(`The server replied with status ${res.status}.`);
-  }
-
-  const created: Product = await res.json();
-  return created;
-}
-
 export function CreateProductPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState<SaveStatus>("idle");
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [savedTitle, setSavedTitle] = useState<string>("");
+  const createMutation = useCreateProduct();
   const redirectTimer = useRef<number | undefined>(undefined);
 
   // If the user leaves the page early, cancel the pending redirect.
@@ -43,25 +19,23 @@ export function CreateProductPage() {
     return () => window.clearTimeout(redirectTimer.current);
   }, []);
 
-  async function handleValidBook(product: CreateProductInput): Promise<void> {
-    if (status !== "idle") return; // never save the same book twice
+  // Locked while saving, and also after success until the redirect happens.
+  const isLocked = createMutation.isPending || createMutation.isSuccess;
+  // The saved book comes back from the server (with its new id).
+  const savedBook = createMutation.data;
 
-    setStatus("saving");
-    setSubmitError(null);
+  async function handleValidBook(product: CreateProductInput): Promise<void> {
+    if (isLocked) return; // never save the same book twice
 
     try {
-      const created = await postProduct(product);
-      setSavedTitle(created.name);
-      setStatus("saved");
+      await createMutation.mutateAsync(product);
       redirectTimer.current = window.setTimeout(() => {
         navigate("/products");
       }, REDIRECT_DELAY_MS);
-    } catch {
-      // Back to idle so the user can try again. The form keeps what they typed.
-      setStatus("idle");
-      setSubmitError(
-        "We could not save this book. Check that the server is running (npm run server), then try again.",
-      );
+    } catch (err: unknown) {
+      // The error is kept inside the mutation (isError), and the form keeps
+      // what the user typed. We only log it for you, the developer.
+      console.error(err);
     }
   }
 
@@ -83,15 +57,18 @@ export function CreateProductPage() {
         <div className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
           <ProductForm
             onSubmit={handleValidBook}
-            // Stay locked after success too, until the redirect happens.
-            isSaving={status !== "idle"}
-            submitError={submitError}
+            isSaving={isLocked}
+            submitError={
+              createMutation.isError
+                ? "We could not save this book. Check that the server is running (npm run server), then try again."
+                : null
+            }
           />
         </div>
       </div>
 
-      {status === "saved" && (
-        <Toast message={`${savedTitle} was added to the shelf.`} />
+      {savedBook !== undefined && (
+        <Toast message={`${savedBook.name} was added to the shelf.`} />
       )}
     </section>
   );

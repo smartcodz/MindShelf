@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import { ProductFilters } from "../components/products/ProductFilters";
@@ -9,18 +9,19 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorMessage } from "../components/ui/ErrorMessage";
 import { Spinner } from "../components/ui/Spinner";
 import { useDebounce } from "../hooks/useDebounce";
+import { useProducts } from "../hooks/useProducts";
+import { getErrorMessage } from "../services/api";
 import type { Category, Product } from "../types/product";
 
-// TEMPORARY: the address is written here for now. In Part 7 it moves to .env
-// and a service file, so the page never knows where the API lives.
-const PRODUCTS_URL = "http://localhost:3001/products";
+// Used while the books have not arrived yet. Defined once so it is the same
+// array every render.
+const NO_PRODUCTS: Product[] = [];
 
 export function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  // Changing this number makes the effect run again (our "Try again").
-  const [reloadCount, setReloadCount] = useState<number>(0);
+  // TanStack Query does the loading, the error handling and the caching.
+  // `isPending` is true until the first books arrive.
+  const { data, isPending, isError, error, refetch } = useProducts();
+  const products = data ?? NO_PRODUCTS;
 
   // Filter state. `searchTerm` updates on every keystroke so the box feels
   // instant; `debouncedSearch` updates only after a 300ms pause.
@@ -28,45 +29,8 @@ export function ProductsPage() {
   const [category, setCategory] = useState<Category | "All">("All");
   const debouncedSearch = useDebounce(searchTerm, 300);
 
-  useEffect(() => {
-    // Set to true if the page is left before the books arrive.
-    let isCancelled = false;
-
-    async function loadProducts(): Promise<void> {
-      try {
-        const res = await fetch(PRODUCTS_URL);
-        // fetch only fails on network problems. A 404 or 500 still "succeeds",
-        // so we check res.ok ourselves.
-        if (!res.ok) {
-          throw new Error(`Request failed with status ${res.status}`);
-        }
-        // This type tells TypeScript what we EXPECT. It does not check the data.
-        const data: Product[] = await res.json();
-        if (!isCancelled) setProducts(data);
-      } catch (err: unknown) {
-        console.error(err); // for you, the developer
-        if (!isCancelled) {
-          setError(
-            "We could not load the books. Check your internet connection and try again.",
-          );
-        }
-      } finally {
-        if (!isCancelled) setIsLoading(false);
-      }
-    }
-
-    loadProducts();
-
-    // Cleanup: runs when the page closes or before the effect runs again.
-    return () => {
-      isCancelled = true;
-    };
-  }, [reloadCount]);
-
   function handleRetry(): void {
-    setError(null);
-    setIsLoading(true);
-    setReloadCount((count) => count + 1);
+    void refetch();
   }
 
   function handleClearFilters(): void {
@@ -88,14 +52,14 @@ export function ProductsPage() {
 
   // Decide which ONE state to show.
   function renderContent() {
-    if (isLoading) {
+    if (isPending) {
       return <ProductSkeleton />;
     }
-    if (error) {
+    if (isError) {
       return (
         <ErrorMessage
           title="Books did not load"
-          message={error}
+          message={getErrorMessage(error)}
           onRetry={handleRetry}
         />
       );
@@ -131,7 +95,7 @@ export function ProductsPage() {
 
   // Small status line under the heading (read aloud by screen readers).
   let statusText: string | null = null;
-  if (!isLoading && !error) {
+  if (!isPending && !isError) {
     const bookWord = products.length === 1 ? "book" : "books";
     statusText = hasActiveFilters
       ? `Showing ${filteredProducts.length} of ${products.length} ${bookWord}`
@@ -139,7 +103,7 @@ export function ProductsPage() {
   }
 
   // Show the filters unless there was an error or the store is truly empty.
-  const showFilters = !error && (isLoading || products.length > 0);
+  const showFilters = !isError && (isPending || products.length > 0);
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -155,7 +119,7 @@ export function ProductsPage() {
             role="status"
             className="mt-2 flex min-h-5 items-center gap-2 text-sm text-gray-600"
           >
-            {isLoading ? (
+            {isPending ? (
               <>
                 <Spinner className="h-4 w-4" />
                 Loading books...
@@ -182,12 +146,12 @@ export function ProductsPage() {
             onSearchChange={setSearchTerm}
             category={category}
             onCategoryChange={setCategory}
-            disabled={isLoading}
+            disabled={isPending}
           />
         </div>
       )}
 
-      <div className="mt-8" aria-busy={isLoading}>
+      <div className="mt-8" aria-busy={isPending}>
         {renderContent()}
       </div>
     </section>

@@ -3,7 +3,9 @@ import { ShoppingCart, Star } from "lucide-react";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { QuantitySelector } from "../ui/QuantitySelector";
+import { Toast } from "../ui/Toast";
 import { BookCover } from "./BookCover";
+import { useAddToCart } from "../../hooks/useAddToCart";
 import { formatPrice } from "../../lib/utils";
 import type { Product } from "../../types/product";
 
@@ -20,6 +22,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   // true when the cover image could not be loaded
   const [imageFailed, setImageFailed] = useState<boolean>(false);
   const [quantity, setQuantity] = useState<number>(1);
+  const { addToCart, toast } = useAddToCart(product);
 
   const isOutOfStock = product.stock === 0;
   const isLowStock = product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
@@ -28,8 +31,7 @@ export function ProductDetails({ product }: ProductDetailsProps) {
   const showPhoto = product.image.trim() !== "" && !imageFailed;
 
   function handleAddToCart(): void {
-    // TEMPORARY: Part 10 connects this button to the cart.
-    console.log("Add to cart", { id: product.id, quantity });
+    addToCart(quantity);
   }
 
   return (
@@ -126,6 +128,8 @@ export function ProductDetails({ product }: ProductDetailsProps) {
           )}
         </div>
       </div>
+
+      {toast && <Toast message={toast.message} variant={toast.variant} />}
     </article>
   );
 }

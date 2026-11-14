@@ -4,9 +4,6 @@ import { Navbar } from "../components/layout/Navbar";
 import { WhatsAppButton } from "../components/layout/WhatsAppButton";
 
 export function MainLayout() {
-  // Placeholder until the cart exists in Part 10.
-  const cartCount = 0;
-
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -16,7 +13,7 @@ export function MainLayout() {
         Skip to main content
       </a>
 
-      <Navbar cartCount={cartCount} />
+      <Navbar />
 
       <main
         id="main-content"

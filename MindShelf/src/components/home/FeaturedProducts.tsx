@@ -1,69 +1,30 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ProductCard } from "../products/ProductCard";
 import { ProductSkeleton } from "../products/ProductSkeleton";
 import { EmptyState } from "../ui/EmptyState";
 import { ErrorMessage } from "../ui/ErrorMessage";
-import type { Product } from "../../types/product";
+import { useProducts } from "../../hooks/useProducts";
+import { getErrorMessage } from "../../services/api";
 
-// TEMPORARY: we fetch inside the component for now (the same pattern as
-// ProductsPage). The address and the fetch code are copied from there. In
-// Part 7 they move to a service file, and in Part 8 TanStack Query shares
-// the data between pages.
-const PRODUCTS_URL = "http://localhost:3001/products";
 const FEATURED_COUNT = 4;
 // Two columns on phones, four from large screens. Used by the list AND the
 // skeleton, so the page does not jump when the books arrive.
 const FEATURED_GRID_CLASSES = "grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4";
 
 export function FeaturedProducts() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  // Changing this number makes the effect run again (our "Try again").
-  const [reloadCount, setReloadCount] = useState<number>(0);
+  // The SAME hook as the Books page, so both share one cached list.
+  const { data, isPending, isError, error, refetch } = useProducts();
 
-  useEffect(() => {
-    // Set to true if the page is left before the books arrive.
-    let isCancelled = false;
-
-    async function loadProducts(): Promise<void> {
-      try {
-        const res = await fetch(PRODUCTS_URL);
-        if (!res.ok) {
-          throw new Error(`Request failed with status ${res.status}`);
-        }
-        const data: Product[] = await res.json();
-        // We only need the first few books for the home page.
-        if (!isCancelled) setProducts(data.slice(0, FEATURED_COUNT));
-      } catch (err: unknown) {
-        console.error(err); // for you, the developer
-        if (!isCancelled) {
-          setError(
-            "We could not load the books. Check your internet connection and try again.",
-          );
-        }
-      } finally {
-        if (!isCancelled) setIsLoading(false);
-      }
-    }
-
-    loadProducts();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [reloadCount]);
+  // We only need the first few books for the home page.
+  const featured = (data ?? []).slice(0, FEATURED_COUNT);
 
   function handleRetry(): void {
-    setError(null);
-    setIsLoading(true);
-    setReloadCount((count) => count + 1);
+    void refetch();
   }
 
   // Decide which ONE state to show.
   function renderContent() {
-    if (isLoading) {
+    if (isPending) {
       return (
         <ProductSkeleton
           count={FEATURED_COUNT}
@@ -71,16 +32,16 @@ export function FeaturedProducts() {
         />
       );
     }
-    if (error) {
+    if (isError) {
       return (
         <ErrorMessage
           title="Popular books did not load"
-          message={error}
+          message={getErrorMessage(error)}
           onRetry={handleRetry}
         />
       );
     }
-    if (products.length === 0) {
+    if (featured.length === 0) {
       return (
         <EmptyState
           title="No books on the shelf yet"
@@ -90,7 +51,7 @@ export function FeaturedProducts() {
     }
     return (
       <ul role="list" className={FEATURED_GRID_CLASSES}>
-        {products.map((product) => (
+        {featured.map((product) => (
           <li key={product.id}>
             <ProductCard product={product} />
           </li>
@@ -122,10 +83,10 @@ export function FeaturedProducts() {
 
         {/* Always in the page, so screen readers announce the change */}
         <p role="status" className="sr-only">
-          {isLoading ? "Loading popular books..." : ""}
+          {isPending ? "Loading popular books..." : ""}
         </p>
 
-        <div className="mt-8" aria-busy={isLoading}>
+        <div className="mt-8" aria-busy={isPending}>
           {renderContent()}
         </div>
       </div>

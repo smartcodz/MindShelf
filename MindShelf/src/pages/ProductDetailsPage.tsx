@@ -1,23 +1,11 @@
-import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ProductDetails } from "../components/products/ProductDetails";
 import { ProductDetailsSkeleton } from "../components/products/ProductDetailsSkeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorMessage } from "../components/ui/ErrorMessage";
-import type { Product } from "../types/product";
-
-// TEMPORARY: the address is written here for now (a third copy!). In Part 7
-// it moves to .env and a service file.
-const PRODUCTS_URL = "http://localhost:3001/products";
-
-// ONE state instead of four separate true/false values. TypeScript only lets
-// us read `state.product` after we checked that the status is "success".
-type LoadState =
-  | { status: "loading" }
-  | { status: "not-found" }
-  | { status: "error" }
-  | { status: "success"; product: Product };
+import { useProduct } from "../hooks/useProduct";
+import { isNotFoundError } from "../services/api";
 
 // Turns the text from the address bar into a safe whole number.
 // Returns null when the text is not a valid book number.
@@ -45,85 +33,51 @@ function BookNotFound() {
   );
 }
 
-interface ProductDetailsContentProps {
-  productId: number;
-}
-
-// Loads ONE book and decides what to show. The parent gives it a `key`, so
-// when the id changes this component starts fresh (back to "loading").
-function ProductDetailsContent({ productId }: ProductDetailsContentProps) {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
-  // Changing this number makes the effect run again (our "Try again").
-  const [reloadCount, setReloadCount] = useState<number>(0);
-
-  useEffect(() => {
-    // Set to true if the page is left before the book arrives.
-    let isCancelled = false;
-
-    async function loadProduct(): Promise<void> {
-      try {
-        const res = await fetch(`${PRODUCTS_URL}/${productId}`);
-        // 404 means "no such book": not a network problem, so no retry.
-        if (res.status === 404) {
-          if (!isCancelled) setState({ status: "not-found" });
-          return;
-        }
-        if (!res.ok) {
-          throw new Error(`Request failed with status ${res.status}`);
-        }
-        const product: Product = await res.json();
-        if (!isCancelled) setState({ status: "success", product });
-      } catch (err: unknown) {
-        console.error(err); // for you, the developer
-        if (!isCancelled) setState({ status: "error" });
-      }
-    }
-
-    loadProduct();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [productId, reloadCount]);
-
-  function handleRetry(): void {
-    setState({ status: "loading" });
-    setReloadCount((count) => count + 1);
-  }
-
-  function renderContent() {
-    switch (state.status) {
-      case "loading":
-        return <ProductDetailsSkeleton />;
-      case "not-found":
-        return <BookNotFound />;
-      case "error":
-        return (
-          <ErrorMessage
-            title="This book did not load"
-            message="We could not load this book. Check your internet connection and try again."
-            onRetry={handleRetry}
-          />
-        );
-      case "success":
-        return <ProductDetails product={state.product} />;
-    }
-  }
-
-  return (
-    <>
-      <p role="status" className="sr-only">
-        {state.status === "loading" ? "Loading book..." : ""}
-      </p>
-      <div aria-busy={state.status === "loading"}>{renderContent()}</div>
-    </>
-  );
-}
-
 export function ProductDetailsPage() {
   // Route params are always `string | undefined`, even when they look like numbers.
   const { id: rawId } = useParams();
   const productId = parseId(rawId);
+
+  // With a null id the query is switched off (enabled: false), so no request is sent.
+  const {
+    data: product,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useProduct(productId);
+
+  function handleRetry(): void {
+    void refetch();
+  }
+
+  // Decide which ONE state to show.
+  function renderContent() {
+    // The address has no valid id: nothing to load.
+    if (productId === null) {
+      return <BookNotFound />;
+    }
+    // We have the book (from the cache or the server): show it.
+    if (product !== undefined) {
+      return <ProductDetails product={product} />;
+    }
+    if (isError) {
+      // 404 means "no such book": not a network problem, so no retry button.
+      if (isNotFoundError(error)) {
+        return <BookNotFound />;
+      }
+      return (
+        <ErrorMessage
+          title="This book did not load"
+          message="We could not load this book. Check your internet connection and try again."
+          onRetry={handleRetry}
+        />
+      );
+    }
+    return <ProductDetailsSkeleton />;
+  }
+
+  const isLoading = productId !== null && isPending;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -136,11 +90,10 @@ export function ProductDetailsPage() {
       </Link>
 
       <div className="mt-6">
-        {productId === null ? (
-          <BookNotFound />
-        ) : (
-          <ProductDetailsContent key={productId} productId={productId} />
-        )}
+        <p role="status" className="sr-only">
+          {isLoading ? "Loading book..." : ""}
+        </p>
+        <div aria-busy={isLoading}>{renderContent()}</div>
       </div>
     </section>
   );

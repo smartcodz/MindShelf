@@ -12,14 +12,14 @@ export const SITE: SiteInfo = {
   name: "MindShelf",
   tagline: "Books and learning for your money, marriage and growth.",
   currency: "₦",
-  whatsappNumber: "234XXXXXXXXXX",
+  whatsappNumber: "2348142846244",
   supportEmail: "hello@mindshelf.example",
 };
 
 export const BANK_DETAILS: BankDetails = {
-  bankName: "Your Bank Name",
+  bankName: "Opay",
   accountName: "MindShelf",
-  accountNumber: "0000000000",
+  accountNumber: "7059667123",
 };
 
 export const SOCIAL_LINKS: readonly SocialLink[] = [

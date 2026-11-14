@@ -1,25 +1,17 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router";
-import { Menu, ShoppingCart, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import logo from "../../assets/logo.png";
 import { NAV_LINKS } from "../../lib/constants";
+import { CartIconButton } from "../cart/CartIconButton";
 import { MobileMenu } from "./MobileMenu";
 import { SocialLinks } from "./SocialLinks";
 
-export interface NavbarProps {
-  cartCount: number;
-}
-
-const iconButtonStyles =
+const menuButtonStyles =
   "relative inline-flex h-11 w-11 items-center justify-center rounded-lg text-gray-700 transition-colors duration-200 hover:bg-brand-50 hover:text-brand-700";
 
-export function Navbar({ cartCount }: NavbarProps) {
+export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
-
-  const cartLabel =
-    cartCount === 0
-      ? "Your cart is empty"
-      : `Your cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`;
 
   function closeMenu() {
     setIsMenuOpen(false);
@@ -65,14 +57,7 @@ export function Navbar({ cartCount }: NavbarProps) {
             <SocialLinks />
           </div>
 
-          <Link to="/cart" aria-label={cartLabel} className={iconButtonStyles}>
-            <ShoppingCart className="h-5 w-5" aria-hidden="true" />
-            {cartCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-xs font-semibold text-white">
-                {cartCount}
-              </span>
-            )}
-          </Link>
+          <CartIconButton />
 
           <button
             type="button"
@@ -80,7 +65,7 @@ export function Navbar({ cartCount }: NavbarProps) {
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-            className={`${iconButtonStyles} md:hidden`}
+            className={`${menuButtonStyles} md:hidden`}
           >
             {isMenuOpen ? (
               <X className="h-6 w-6" aria-hidden="true" />

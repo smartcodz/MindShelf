@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Star } from "lucide-react";
+import { ShoppingCart, Star } from "lucide-react";
 import { Badge } from "../ui/Badge";
+import { Toast } from "../ui/Toast";
 import { BookCover } from "./BookCover";
+import { useAddToCart } from "../../hooks/useAddToCart";
 import { formatPrice } from "../../lib/utils";
 import type { Product } from "../../types/product";
 
@@ -16,6 +18,7 @@ const LOW_STOCK_THRESHOLD = 3;
 export function ProductCard({ product }: ProductCardProps) {
   // true when the cover image could not be loaded
   const [imageFailed, setImageFailed] = useState<boolean>(false);
+  const { addToCart, toast } = useAddToCart(product);
 
   const isOutOfStock = product.stock === 0;
   const isLowStock = product.stock > 0 && product.stock <= LOW_STOCK_THRESHOLD;
@@ -90,7 +93,26 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           </p>
         </div>
+
+        {/* relative + z-10 lifts the button above the stretched link, so a
+            click here adds to the cart and does not open the details page. */}
+        <button
+          type="button"
+          disabled={isOutOfStock}
+          onClick={() => addToCart(1)}
+          aria-label={
+            isOutOfStock
+              ? `${product.name} is out of stock`
+              : `Add ${product.name} to cart`
+          }
+          className="relative z-10 mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-brand-600 px-3 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-500 disabled:hover:bg-transparent"
+        >
+          <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+          {isOutOfStock ? "Out of stock" : "Add to cart"}
+        </button>
       </div>
+
+      {toast && <Toast message={toast.message} variant={toast.variant} />}
     </article>
   );
 }

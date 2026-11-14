@@ -2,6 +2,8 @@ import { createBrowserRouter } from "react-router";
 import type { RouteObject } from "react-router";
 import { AuthLayout } from "../layouts/AuthLayout";
 import { MainLayout } from "../layouts/MainLayout";
+import { CartPage } from "../pages/CartPage";
+import { CheckoutPage } from "../pages/CheckoutPage";
 import { CreateProductPage } from "../pages/CreateProductPage";
 import { HomePage } from "../pages/HomePage";
 import { LoginPage } from "../pages/LoginPage";
@@ -21,8 +23,8 @@ const routes: RouteObject[] = [
       { path: "products", element: <ProductsPage /> },
       { path: "products/new", element: <CreateProductPage /> },
       { path: "products/:id", element: <ProductDetailsPage /> },
-      { path: "cart", element: <PlaceholderPage title="Your cart" /> },
-      { path: "checkout", element: <PlaceholderPage title="Checkout" /> },
+      { path: "cart", element: <CartPage /> },
+      { path: "checkout", element: <CheckoutPage /> },
       { path: "events", element: <PlaceholderPage title="Events" /> },
       { path: "*", element: <NotFoundPage /> },
     ],
